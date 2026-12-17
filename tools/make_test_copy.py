@@ -33,7 +33,7 @@ body:has(.fg-phone) #fg-test-strip { position: fixed; z-index: 2147483647; top: 
 body:has(.fg-phone) #fg-test-strip .fg-test-more { display: none; }
 body:has(.fg-phone) #fg-test-short { display: inline; }
 </style>
-<div id="fg-test-strip"><strong>Test site</strong> <span id="fg-test-short"></span><span class="fg-test-more"><span id="fg-test-version"></span> · <a href="https://funground-hq.github.io/">Go to the real site</a></span></div>
+<div id="fg-test-strip"><strong>Test site</strong> <span id="fg-test-short"></span><span class="fg-test-more"><a href="/new/">New things we're making</a> · <span id="fg-test-version"></span> · <a href="https://funground-hq.github.io/">Go to the real site</a></span></div>
 <script>
 (function () {
   if (new URLSearchParams(location.search).get("embed") === "1") { document.getElementById("fg-test-strip").remove(); return; }

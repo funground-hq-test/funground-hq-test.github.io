@@ -33,7 +33,7 @@ jobs:
 
       - name: Read which versions to build
         run: |
-          jq -er '"FUNGROUND_REF=\(.funground // error("funground"))", "WEB_REF=\(.web // error("web"))", "SITE_REF=\(.site // error("site"))"' \
+          jq -er '"FUNGROUND_REF=\(.funground // error("funground"))", "WEB_REF=\(.web // error("web"))", "SITE_REF=\(.site // error("site"))", "CIRCUITS_REF=\(.circuits // error("circuits"))", "PHYSICS_REF=\(.physics // error("physics"))"' \
             test-tools/versions.json >> "$GITHUB_ENV"
 
       - name: Check out the website
@@ -57,6 +57,28 @@ jobs:
           ref: ${{ env.WEB_REF }}
           path: site/funground-web
 
+      # For the page "New things we're making", which only the test site has. Live is not built from these.
+      - name: Check out funground-circuits
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-circuits
+          ref: ${{ env.CIRCUITS_REF }}
+          path: circuits
+
+      - name: Check out funground-physics
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-physics
+          ref: ${{ env.PHYSICS_REF }}
+          path: physics
+
+      - name: Check out the 3D demo of funground-physics, as it is published
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-physics
+          ref: gh-pages
+          path: physics-demo
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -78,6 +100,8 @@ jobs:
           python funground-web/vscode-extension/build.py --runtime site --site "docs/runtime/$version"
           python funground-web/vscode-extension/build.py --runtime site --template docs/extension
           python tools/check_links.py docs mkdocs.yml funground
+          python ../test-tools/tools/add_new_page.py ../test-tools/new/index.md docs solids=funground/docs/solid/images \
+            circuits=../circuits/docs/images physics=../physics/docs/images
           mkdocs build --strict
 
       - name: Write down the commits
@@ -86,12 +110,20 @@ jobs:
             --arg fr "$FUNGROUND_REF" --arg fc "$(git -C site/funground rev-parse HEAD)" \
             --arg wr "$WEB_REF" --arg wc "$(git -C site/funground-web rev-parse HEAD)" \
             --arg sr "$SITE_REF" --arg sc "$(git -C site rev-parse HEAD)" \
+            --arg cr "$CIRCUITS_REF" --arg cc "$(git -C circuits rev-parse HEAD)" \
+            --arg pr "$PHYSICS_REF" --arg pc "$(git -C physics rev-parse HEAD)" \
             --arg run "$GITHUB_RUN_ID" --arg built "$(date -u +%FT%TZ)" \
-            '{run: $run, built: $built, commits: {funground: {ref: $fr, commit: $fc}, web: {ref: $wr, commit: $wc}, site: {ref: $sr, commit: $sc}}}' \
+            '{run: $run, built: $built, commits: {funground: {ref: $fr, commit: $fc}, web: {ref: $wr, commit: $wc}, site: {ref: $sr, commit: $sc},
+              circuits: {ref: $cr, commit: $cc}, physics: {ref: $pr, commit: $pc}}}' \
             > version.json
 
       - name: Make it the test copy
         run: python test-tools/tools/make_test_copy.py site/build/site --version version.json --part website
+
+      - name: Add the 3D demo
+        run: |
+          rm -rf physics-demo/.git
+          cp -r physics-demo site/build/site/funground-physics
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5

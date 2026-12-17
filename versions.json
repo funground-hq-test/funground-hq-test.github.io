@@ -2,5 +2,7 @@
   "funground": "s480-booth-sound",
   "web": "s432-first-start",
   "site": "s432-getting-ready",
-  "run": "main"
+  "run": "main",
+  "circuits": "main",
+  "physics": "main"
 }
