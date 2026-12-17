@@ -1,0 +1,156 @@
+# Builds the funground website from the public repositories and publishes it as the test site (this organisation's Pages).
+# It needs no key: everything it reads is public, and it writes only to its own Pages.
+# The build steps are those of funground-hq.github.io's deploy.yml. When they change there, change them here.
+name: Test site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 */3 * * *"      # every three hours: main of every repository
+  workflow_dispatch:            # by hand: main, or a branch to try before it merges
+    inputs:
+      funground:
+        description: "funground: branch, tag or commit"
+        default: main
+      web:
+        description: "funground-web: branch, tag or commit"
+        default: main
+      site:
+        description: "funground-hq.github.io: branch, tag or commit"
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  NO_MKDOCS_2_WARNING: "true"
+  FUNGROUND_REF: ${{ inputs.funground || 'main' }}
+  WEB_REF: ${{ inputs.web || 'main' }}
+  SITE_REF: ${{ inputs.site || 'main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the test tools
+        uses: actions/checkout@v7
+        with:
+          path: test-tools
+
+      - name: Check out the website
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-hq.github.io
+          ref: ${{ env.SITE_REF }}
+          path: site
+
+      - name: Check out funground
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground
+          ref: ${{ env.FUNGROUND_REF }}
+          path: site/funground
+
+      - name: Check out funground-web
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-web
+          ref: ${{ env.WEB_REF }}
+          path: site/funground-web
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Test the test tools
+        run: python -m unittest discover test-tools/tools
+
+      - name: Build the website, as live does
+        working-directory: site
+        run: |
+          pip install -r requirements.txt
+          if [ -f funground/examples/gallery/projects/meaning.py ]; then
+            python funground/examples/gallery/projects/meaning.py
+          fi
+          python funground-web/tools/build_runtime.py --funground funground
+          python tools/assemble.py funground docs --runner funground-web/runner
+          version=$(python -c "import json; print(json.load(open('funground-web/vscode-extension/package.json'))['fungroundRuntime'])")
+          python funground-web/vscode-extension/build.py --runtime site --site "docs/runtime/$version"
+          python funground-web/vscode-extension/build.py --runtime site --template docs/extension
+          python tools/check_links.py docs mkdocs.yml funground
+          mkdocs build --strict
+
+      - name: Write down the commits
+        run: |
+          jq -n \
+            --arg fr "$FUNGROUND_REF" --arg fc "$(git -C site/funground rev-parse HEAD)" \
+            --arg wr "$WEB_REF" --arg wc "$(git -C site/funground-web rev-parse HEAD)" \
+            --arg sr "$SITE_REF" --arg sc "$(git -C site rev-parse HEAD)" \
+            --arg run "$GITHUB_RUN_ID" --arg built "$(date -u +%FT%TZ)" \
+            '{run: $run, built: $built, commits: {funground: {ref: $fr, commit: $fc}, web: {ref: $wr, commit: $wc}, site: {ref: $sr, commit: $sc}}}' \
+            > version.json
+
+      - name: Make it the test copy
+        run: python test-tools/tools/make_test_copy.py site/build/site --version version.json --part website
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/build/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to this organisation's Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the test tools
+        uses: actions/checkout@v7
+        with:
+          path: test-tools
+
+      - name: Check out the website (for its pinned playwright-core)
+        uses: actions/checkout@v7
+        with:
+          repository: funground-hq/funground-hq.github.io
+          path: site
+
+      - name: Wait for this build to show
+        run: |
+          for try in $(seq 40); do
+            shown=$(curl -fsS "https://funground-hq-test.github.io/version.json?$GITHUB_RUN_ID-$try" | jq -r .run || true)
+            if [ "$shown" = "$GITHUB_RUN_ID" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "This build did not show within 10 minutes"; exit 1
+
+      - name: Run a sketch on it, as a phone
+        run: |
+          npm ci --ignore-scripts --prefix site/tools/codemirror
+          node test-tools/tools/check_test_site.mjs site/tools/codemirror/node_modules/playwright-core/index.mjs test-site.png
+
+      - name: Keep the picture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-site
+          path: test-site.png
+          if-no-files-found: ignore
