@@ -6,9 +6,15 @@ A copy of the [funground website](https://funground-hq.github.io/) for trying ch
 Nothing is edited here. `.github/workflows/test-site.yml` builds the website from funground's public repositories, and
 `tools/make_test_copy.py` points the copy at the test addresses, adds the "Test site" strip and keeps it out of search engines.
 
-- **When it changes:** every three hours, from `main` of funground, funground-web and the website.
-- **To update it now, or to try a branch:** Actions, *Test site*, *Run workflow*. Leave `main`, or type a branch name. The branch
-  stays until the next timed build. The strip on each page says what is showing.
+- **Which versions it shows:** `versions.json` has one line for each part: `funground`, `web` (funground-web), `site` (the website)
+  and `run` (the sketch runner). Each is `main`, a branch, a tag or a full commit. To try a version, or to hold test still while
+  somebody checks it, change the line and commit: the site builds at once, and keeps that version until the line changes again.
+  After a change to `run`, also start *Test runner* by hand in
+  [funground-test-run](https://github.com/funground-test-run/funground-test-run.github.io/actions), then *Test site* here.
+- **When it changes:** on a change here, and every three hours, so a part set to `main` stays up to date. The strip on each page
+  says what is showing.
+- **What passed:** after each build a check opens the site as a phone and runs a sketch. The four commits of a build that passes are
+  added to `passed.jsonl` on the branch `passed`. The real site publishes only sets that are in that list.
 - **Sketches** run on <https://funground-test-run.github.io/>, built by its own repository. They need a separate address from
   Play, so each is in an organisation of its own.
 - **Does not work here:** signing in to GitHub.

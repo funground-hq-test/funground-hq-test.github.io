@@ -1,24 +1,16 @@
 # Builds the funground website from the public repositories and publishes it as the test site (this organisation's Pages).
 # It needs no key: everything it reads is public, and it writes only to its own Pages.
+# versions.json says which version of each part it builds. A set that passes the check is added to the branch `passed`,
+# and live publishes only sets that are there.
 # The build steps are those of funground-hq.github.io's deploy.yml. When they change there, change them here.
 name: Test site
 
 on:
   push:
-    branches: [main]
+    branches: [main]            # a change to versions.json builds at once
   schedule:
-    - cron: "41 */3 * * *"      # every three hours: main of every repository
-  workflow_dispatch:            # by hand: main, or a branch to try before it merges
-    inputs:
-      funground:
-        description: "funground: branch, tag or commit"
-        default: main
-      web:
-        description: "funground-web: branch, tag or commit"
-        default: main
-      site:
-        description: "funground-hq.github.io: branch, tag or commit"
-        default: main
+    - cron: "41 */3 * * *"      # every three hours, so a part that is set to main stays up to date
+  workflow_dispatch:            # by hand: the same versions, now
 
 permissions:
   contents: read
@@ -29,9 +21,6 @@ concurrency:
 
 env:
   NO_MKDOCS_2_WARNING: "true"
-  FUNGROUND_REF: ${{ inputs.funground || 'main' }}
-  WEB_REF: ${{ inputs.web || 'main' }}
-  SITE_REF: ${{ inputs.site || 'main' }}
 
 jobs:
   build:
@@ -41,6 +30,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: test-tools
+
+      - name: Read which versions to build
+        run: |
+          jq -er '"FUNGROUND_REF=\(.funground // error("funground"))", "WEB_REF=\(.web // error("web"))", "SITE_REF=\(.site // error("site"))"' \
+            test-tools/versions.json >> "$GITHUB_ENV"
 
       - name: Check out the website
         uses: actions/checkout@v7
@@ -121,6 +115,8 @@ jobs:
   check:
     needs: deploy
     runs-on: ubuntu-latest
+    permissions:
+      contents: write           # to add to the branch `passed` of this repository
     steps:
       - name: Check out the test tools
         uses: actions/checkout@v7
@@ -142,6 +138,19 @@ jobs:
           done
           echo "This build did not show within 10 minutes"; exit 1
 
+      - name: Is the test runner the version in the list?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref=$(jq -er .run test-tools/versions.json)
+          wanted=$(gh api "repos/funground-run/funground-run.github.io/commits/$ref" --jq .sha)
+          shown=$(curl -fsS "https://funground-test-run.github.io/version.json?$GITHUB_RUN_ID" | jq -er .commits.run.commit)
+          if [ "$shown" != "$wanted" ]; then
+            echo "::error::The test runner shows $shown, the list says $ref ($wanted). Run the workflow 'Test runner' in funground-test-run, then this one again."
+            exit 1
+          fi
+          echo "RUN_COMMIT=$shown" >> "$GITHUB_ENV"
+
       - name: Run a sketch on it, as a phone
         run: |
           npm ci --ignore-scripts --prefix site/tools/codemirror
@@ -154,3 +163,21 @@ jobs:
           name: test-site
           path: test-site.png
           if-no-files-found: ignore
+
+      - name: Check out the list of sets that passed
+        uses: actions/checkout@v7
+        with:
+          ref: passed
+          path: passed
+
+      - name: Add this set to it
+        run: |
+          curl -fsS "https://funground-hq-test.github.io/version.json?$GITHUB_RUN_ID" > shown.json
+          if [ "$(jq -r .run shown.json)" != "$GITHUB_RUN_ID" ]; then echo "::error::Another build replaced this one"; exit 1; fi
+          python3 test-tools/tools/record_passed.py passed/passed.jsonl shown.json "$RUN_COMMIT" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cd passed
+          if git diff --quiet; then echo "This set had passed before"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "A set that passed: run $GITHUB_RUN_ID"
+          git push -q
