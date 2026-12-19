@@ -94,7 +94,10 @@ jobs:
           if [ -f funground/examples/gallery/projects/meaning.py ]; then
             python funground/examples/gallery/projects/meaning.py
           fi
-          python funground-web/tools/build_runtime.py --funground funground
+          # Physics and circuits in Play (S-482, S-483), when the chosen funground-web can build them: its main cannot yet.
+          more=""
+          if grep -q -- '"--circuits"' funground-web/tools/build_runtime.py; then more="--physics ../physics --circuits ../circuits"; fi
+          python funground-web/tools/build_runtime.py --funground funground $more
           python tools/assemble.py funground docs --runner funground-web/runner
           version=$(python -c "import json; print(json.load(open('funground-web/vscode-extension/package.json'))['fungroundRuntime'])")
           python funground-web/vscode-extension/build.py --runtime site --site "docs/runtime/$version"

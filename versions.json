@@ -1,8 +1,8 @@
 {
   "funground": "s451-solid-32-bit",
-  "web": "s451-solids-play",
+  "web": "s483-circuits-play",
   "site": "main",
   "run": "main",
-  "circuits": "main",
-  "physics": "main"
+  "circuits": "s483-play",
+  "physics": "s482-play"
 }
