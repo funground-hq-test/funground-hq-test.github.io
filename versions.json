@@ -1,7 +1,7 @@
 {
   "funground": "main",
   "web": "main",
-  "site": "main",
+  "site": "s434-canvas-full-screen",
   "run": "main",
   "circuits": "main",
   "physics": "main"
