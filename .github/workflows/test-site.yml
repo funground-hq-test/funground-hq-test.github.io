@@ -105,6 +105,9 @@ jobs:
           python tools/check_links.py docs mkdocs.yml funground
           python ../test-tools/tools/add_new_page.py ../test-tools/new/index.md docs solids=funground/docs/solid/images \
             circuits=../circuits/docs/images physics=../physics/docs/images
+          # The learner pages of the three new parts, under Learn (S-507, learning content for solids, physics and circuits on the test site).
+          python ../test-tools/tools/add_learn_pages.py docs mkdocs.yml --solids funground "$FUNGROUND_REF" \
+            --physics ../physics "$PHYSICS_REF" --circuits ../circuits "$CIRCUITS_REF"
           mkdocs build --strict
 
       - name: Write down the commits

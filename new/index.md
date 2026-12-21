@@ -37,7 +37,7 @@ tag.save("tag.3mf")                                # open this in your slicer
 
 ![Four steps of a name tag: a plate, a hole, letters, the finished tag](solids/learn_steps.png "The name tag, step by step")
 
-**Where it runs:** on a computer. Not in Play yet. **Read more:** [the solids pages](https://github.com/funground-hq/funground/tree/main/docs/solid)
+**Where it runs:** on a computer, and every example in Play. **Read more:** [the solids pages](solids/index.md)
 · [the examples](https://github.com/funground-hq/funground/tree/main/examples/make/solid)
 
 ## Circuits: a bench in code
@@ -80,7 +80,7 @@ def draw():
 f.run()
 ```
 
-**Where it runs:** on a computer. Not in Play yet. **Read more:** [the lessons](https://github.com/funground-hq/funground-circuits/tree/main/docs/learn)
+**Where it runs:** on a computer, and Night light in Play. **Read more:** [the lessons](circuits/index.md)
 · [the examples](https://github.com/funground-hq/funground-circuits/tree/main/examples)
 
 ## Physics: things that fall, roll and learn
@@ -122,8 +122,8 @@ def draw():
 f.run()
 ```
 
-**Where it runs:** on a computer, and the 3D demo in a browser. Not in Play yet. **Read more:**
-[the learner's guide](https://github.com/funground-hq/funground-physics/tree/main/docs/learn)
+**Where it runs:** on a computer, the 3D demo in a browser, and Falling ball, Bridge and Pinball in Play. **Read more:**
+[the learner's guide](physics/index.md)
 · [the examples](https://github.com/funground-hq/funground-physics/tree/main/examples)
 
 <style>
