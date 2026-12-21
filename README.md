@@ -14,6 +14,9 @@ Nothing is edited here. `.github/workflows/test-site.yml` builds the website fro
 - **New things we're making** (<https://funground-hq-test.github.io/new/>): solids, circuits and physics, before they are released. The
   page is `new/index.md` here, so it can never reach the real site; its pictures come from the three projects. The 3D physics
   demo is a copy of the branch `gh-pages` of funground-physics.
+- **Learner pages of the new parts** (under Learn, "New: solids, physics, circuits"): `tools/add_learn_pages.py` copies the pages of solids, physics
+  and circuits to `new/` in the build and adds them to the menu of the copy it builds. Live is not touched. S-507 (learning content for
+  solids, physics and circuits on the test site).
 - **When it changes:** on a change here, and every three hours, so a part set to `main` stays up to date. The strip on each page
   says what is showing.
 - **What passed:** after each build a check opens the site as a phone and runs a sketch. The four commits of a build that passes are
