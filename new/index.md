@@ -59,12 +59,12 @@ import funground as f
 import funground_circuits as circuits
 
 c = circuits.Circuit("Night light")
-nano = circuits.Nano(c)
+uno = circuits.Uno(c)
 c.light_sensor("5V", "A0", lux=300)                # more light, higher A0
 c.resistor("A0", "GND", 10_000)
 c.resistor("D9", "a", 220)
 c.led("a", "GND", color="yellow")
-bench = circuits.Bench(nano, scope=["A0", "a"])
+bench = circuits.Bench(uno, scope=["A0", "a"])
 
 
 def setup():
@@ -72,7 +72,7 @@ def setup():
 
 
 def draw():
-    nano.write(9, nano.analog_read("A0") < 512)    # dark? light the LED
+    uno.write(9, uno.analog_read("A0") < 512)    # dark? light the LED
     bench.update()
     bench.draw()
 
